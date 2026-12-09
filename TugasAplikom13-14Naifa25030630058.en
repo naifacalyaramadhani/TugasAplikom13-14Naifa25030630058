@@ -1,0 +1,183 @@
+* EULER MATH TOOLBOX (EMT) UNTUK STATISTIKA
+** Nama  : Naifa Calya Ramadhani
+** NIM   : 25030630058
+** Kelas : Matematika E
+
+* BAGIAN I: TERJEMAHAN NOTEBOOK EMT UNTUK STATISTIKA & PENJELASAN PERINTAH
+// Pada notebook ini, didemonstrasikan plot statistik utama, uji hipotesis, dan distribusi probabilitas
+// dalam Euler Math Toolbox (EMT). Pembahasan dimulai dari statistika deskriptif dasar hingga manajemen
+// tabel data, distribusi kontinu dan diskrit, visualisasi data, regresi dan korelasi, simulasi Monte Carlo,
+// pengujian hipotesis, serta perbandingan sintaks antara EMT dan perangkat lunak statistik R.
+
+** 1. Statistika Deskriptif Dasar dan Distribusi Normal
+// Misalkan kita memiliki data hasil pengukuran berikut. Kita ingin menghitung nilai rata-rata (mean),
+// median, dan simpangan baku sampel (measured standard deviation).
+>M=[1000,1004,998,997,1002,1001,998,1004,998,997];
+>median(M), mean(M), dev(M),
+
+// Diagram kotak-garis (box-and-whiskers plot) untuk data tersebut:
+>aspect(1.75); boxplot(M):
+
+// Menghitung peluang suatu nilai lebih besar dari 1005 dengan asumsi distribusi normal:
+>print((1-normaldis(1005,mean(M),dev(M)))*100,2,unit=" %")
+
+// Histogram dan tabel frekuensi untuk data tinggi badan pria:
+>r=155.5:4:187.5; v=[22,71,136,169,139,71,32,8];
+>plot2d(r,v,a=150,b=200,c=0,d=190,bar=1,style="\/"):
+>T:=r[1:8]' | r[2:9]' | v'; writetable(T,labc=["BB","BA","Frek"])
+
+// Menghitung rata-rata dan simpangan baku data berkelompok serta menumpangkan kurva normal:
+>M=fold(r,[0.5,0.5])
+>{m,d}=meandev(M,v); m, d,
+>plot2d("qnormal(x,m,d)*sum(v)*4", xmin=min(r),xmax=max(r),thickness=3,add=1):
+
+** 2. Pengolahan Tabel Data (Tables)
+// Membaca berkas 'table.dat' dan melakukan tabulasi serta statistik deskriptif:
+>printfile("table.dat",4);
+>mf:=["m","f"]; yn:=["y","n"]; ev:=strtokens("g vg m b vb");
+>{MT,hd}=readtable("table.dat",tok2:=mf,tok4:=yn,tok5:=ev,tok7:=yn);
+>load over statistics;
+>writetable(MT[1:10],labc=hd,wc=5,tok2:=mf,tok4:=yn,tok5:=ev,tok7:=yn);
+
+>ctok=[2,4,5,7]; {MT,hd,tok}=readtable("table.dat",ctok=ctok);
+>mean(tablecol(MT,6))
+>{xu,count}=getstatistics(tablecol(MT,2)); xu, count,
+>MT24=tablecol(MT,[2,4]); {xu1,xu2,count}=getstatistics(MT24[1],MT24[2]);
+>writetable(count,labr=tok[xu1],labc=tok[xu2])
+
+** 3. Distribusi Probabilitas Kontinu dan Diskrit
+// Simulasi distribusi normal baku, perhitungan CDF, invers CDF, dan distribusi Khi-Kuadrat:
+>p=normal(1,1000); plot2d(p,distribution=20,style="\/"); plot2d("qnormal(x,0,1)",add=1):
+>randpint(1,1000,[0.4,0.1,0.5]); getmultiplicities(1:3,%)
+>normaldis(5,1,1.5)-normaldis(2,1,1.5)
+>gauss("qnormal(x,1,1.5)",2,5)
+>invbindis(0.95,1000,0.5), invnormaldis(0.95,500,0.5*sqrt(1000))
+>chidis(1.5,2), integrate("qchidis(x,2)",0,1.5)
+
+// Simulasi dadu tidak setimbang (wrongdice), distribusi binomial, selang kepercayaan Clopper-Pearson, & hipergeometrik:
+>wd = 0|((1:6)+[-0.01,0.01,0,0,0,0])/6
+>function wrongdice (n,m) := find(wd,random(n,m))
+>checkrandom(wrongdice(1,1000000))
+>checkrandom(intrandom(1,1000000,6))
+>bindis(410,1000,0.4)
+>clopperpearson(410,1000)
+>2*hypergeomsum(1,5,13,26)
+
+** 4. Visualisasi dan Plotting Data Statistik
+// Data kursi pemilu Bundestag Jerman tahun 1990-2013:
+>tahun=[1990,1994,1998,2002,2005,2009,2013];
+>partai=["CDU/CSU","SPD","FDP","Gruene","Linke/PDS"];
+>A=[319,239,79,8,17; 294,252,47,49,30; 245,298,43,47,36; 248,251,47,55,2; 226,222,61,51,54; 239,146,93,68,76; 311,193,0,63,64];
+>total=sum(A)'
+
+// statplot: garis dan titik sekaligus
+>statplot(tahun,A[,1]',"b");
+
+// Diagram batang (columnsplot)
+>columnsplot(A[7],partai);
+>title("Kursi per partai, tiap seri = satu pemilu");
+
+// Plot multivariat (dataplot)
+>plot2d(tahun,A',color=1:5,style="-",xl="Tahun",yl="Kursi",title="Plot multivariat kursi Bundestag");
+>plot2d(tahun,A',>points,>add,color=1:5);
+>labelbox(partai,styles="-",colors=1:5);
+
+// Batang 3D (columnsplot3d)
+>columnsplot3d(A);
+
+// Diagram mosaik (mosaicplot)
+>mosaicplot(A);
+>title("Mosaik proporsi kursi per pemilu");
+
+// Diagram lingkaran (piechart)
+>piechart(A[7],partai);
+>title("Komposisi kursi Bundestag 2013");
+>piechart(A[6],partai);
+>title("Komposisi kursi Bundestag 2009");
+
+// Diagram pencar (scatter plot) dan garis regresi
+>x=A[,1]'; y=A[,2]';
+>plot2d(x,y,>points,style="o#",xl="Kursi CDU/CSU",yl="Kursi SPD",title="Scatter plot CDU/CSU vs SPD");
+>p=polyfit(x,y,1)
+>plot2d("polyval(p,x)",xmin=min(x),xmax=max(x),>add,color=blue);
+>correl(x,y)
+
+** 5. Regresi Linear dan Korelasi
+// Regresi linear tak terbobot dan terbobot (weighted fit) serta korelasi usia:
+>x=1:10; y=[2,3,1,5,6,3,7,8,9,8];
+>p=polyfit(x,y,1)
+>w &= "exp(-(x-10)^2/10)"; pw=polyfit(x,y,1,w=w(x))
+>{MS,hd}:=readtable("table1.dat",tok2:=["m","f"]);
+>cs:=MS[,4:5]'; ps:=polyfit(cs[1],cs[2],1)
+>da:=mean(cs[2]-cs[1])
+>correl(cs[1],cs[2]), rankcorrel(cs[1],cs[2])
+
+** 6. Pembuatan Fungsi Baru & Simulasi Monte Carlo
+// Simulasi pelemparan 3 dadu dan verifikasi galat baku rata-rata sampel:
+>cw=countways(3:18,3,6)
+>longformat; 1/sqrt(10)
+>M=normal(10000,10); dev(mean(M)')
+>dev(median(M)')
+
+** 7. Pengujian Hipotesis Statistik (Tests)
+// Pengujian hipotesis parametrik dan nonparametrik (mengembalikan p-value):
+>chitest([90,103,114,101,103,89],dup(100,6)')
+>s=200+normal([1,100])*10; ttest(mean(s),dev(s),100,200)
+>tcomparedata(normal(1,10),normal(1,10)+2)
+>A=[23,37,43,52,64,74;27,39,41,49,63,76]; tabletest(A), contingency(A)
+>varanalysis(x1,x2,x3)
+>mediantest(a,b), ranktest(a,b)
+>signtest(a,b), wilcoxon(a,b)
+
+** 8. Perbandingan EMT dengan R serta Input/Output Berkas Data
+// Perbedaan sintaks antara R dan EMT meliputi operator titik dua ':', penugasan '=' atau ':=',
+// indeks negatif dari belakang vektor, tipe data collection {{...}}, fungsi tapply dan faktor,
+// serta manajemen berkas eksternal (writematrix, readmatrix, CSV titik koma, strxfind, urlopen, writevar).
+
+* BAGIAN II: URAIAN MATERI DAN LANDASAN TEORI STATISTIKA
+// 1. Statistika Deskriptif:
+//    - Mean sampel: x_bar = (1/n) * sum(x_i)
+//    - Median: Nilai tengah data terurut (kekar terhadap pencilan)
+//    - Simpangan Baku Sampel: s = sqrt(sum((x_i - x_bar)^2) / (n - 1))
+//    - Boxplot: Ringkasan lima angka (Min, Q1, Q2, Q3, Max) dengan IQR = Q3 - Q1.
+// 2. Distribusi Probabilitas Kontinu dan Diskrit:
+//    - Normal N(mu, sigma^2), Eksponensial, Khi-Kuadrat (chi^2), Binomial B(n, p), & Hipergeometrik.
+// 3. Analisis Regresi Linear dan Korelasi:
+//    - Regresi linear sederhana Y_topi = b0 + b1*X dengan metode kuadrat terkecil.
+//    - Korelasi Pearson (r) untuk hubungan linear dan korelasi peringkat Spearman (rho) untuk nonparametrik.
+// 4. Pengujian Hipotesis Parametrik dan Nonparametrik:
+//    - Uji t satu sampel (ttest), uji t dua sampel (tcomparedata), ANOVA satu arah (varanalysis),
+//      uji Khi-Kuadrat (chitest, tabletest), serta uji nonparametrik (mediantest, ranktest, signtest, wilcoxon).
+
+* BAGIAN III: CONTOH PENYELESAIAN SOAL STATISTIKA MENGGUNAKAN EMT DAN PEMBAHASANNYA
+
+** Soal 1: Statistika Deskriptif, Boxplot, dan Peluang Distribusi Normal
+// Data hambatan listrik (dalam Ohm) dari 12 sampel resistor:
+>R=[98.5, 100.2, 99.8, 101.5, 100.0, 99.2, 102.1, 100.4, 98.9, 100.8, 99.5, 101.1];
+>med=median(R), ratarata=mean(R), sb=dev(R),
+>aspect(1.75); boxplot(R):
+>peluang=(1-normaldis(102,ratarata,sb))*100;
+>print(peluang, 2, unit=" %")
+
+** Soal 2: Distribusi Binomial dan Selang Kepercayaan Proporsi
+// Tingkat kelulusan historis p = 0.35, jumlah peserta n = 200:
+>p_maks60 = bindis(60, 200, 0.35)
+>sk_95 = clopperpearson(82, 200)
+
+** Soal 3: Analisis Regresi Linear dan Korelasi
+// Lama waktu belajar per minggu (X, jam) dan nilai ujian akhir Statistika (Y):
+>X=[4, 6, 7, 10, 12, 14, 15, 18];
+>Y=[55, 62, 65, 74, 78, 85, 88, 94];
+>koef = polyfit(X, Y, 1)
+>r_pearson = correl(X, Y), r_spearman = rankcorrel(X, Y)
+>plot2d(X, Y, >points, xl="Jam Belajar (X)", yl="Nilai Ujian (Y)");
+>plot2d("evalpoly(x, koef)", color=red, >add):
+
+** Soal 4: Pengujian Hipotesis (ANOVA Satu Arah & Uji Tabel Kontingensi)
+// a. Perbandingan tiga metode pembelajaran (Metode A, B, C) dengan ANOVA satu arah:
+>A=[72, 75, 70, 74, 71]; B=[82, 85, 80, 84, 83]; C=[76, 78, 75, 79, 77];
+>mean(A), mean(B), mean(C)
+>p_anova = varanalysis(A, B, C)
+// b. Uji independensi antara jenjang studi (S1, S2) dan pilihan platform (EMT, R, Python):
+>K=[30, 15, 25; 10, 25, 15];
+>p_tabel = tabletest(K), koef_kont = contingency(K)
